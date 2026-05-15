@@ -1,0 +1,1710 @@
+
+bin/BareMetal.elf:     file format elf32-littlearm
+
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .text         00000a80  00000000  00000000  00001000  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  1 .data         00000008  20000000  00000a80  00002000  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  2 .bss          00000008  20000008  00000a88  00002008  2**1
+                  ALLOC
+  3 Heap          00002df0  20000010  00000a88  00002010  2**0
+                  ALLOC
+  4 Stack         00000200  20002e00  00000a88  00002e00  2**0
+                  ALLOC
+  5 .debug_info   00000e09  00000000  00000000  00002008  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+  6 .debug_abbrev 000004df  00000000  00000000  00002e11  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+  7 .debug_aranges 00000080  00000000  00000000  000032f0  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+  8 .debug_line   0000084b  00000000  00000000  00003370  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+  9 .debug_str    000005c7  00000000  00000000  00003bbb  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 10 .comment      00000044  00000000  00000000  00004182  2**0
+                  CONTENTS, READONLY
+ 11 .ARM.attributes 0000002c  00000000  00000000  000041c6  2**0
+                  CONTENTS, READONLY
+ 12 .debug_frame  00000424  00000000  00000000  000041f4  2**2
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 13 .debug_line_str 000000c9  00000000  00000000  00004618  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+
+Disassembly of section .text:
+
+00000000 <vector>:
+   0:	00 40 00 20 7b 08 00 00 11 09 00 00 19 09 00 00     .@. {...........
+	...
+  2c:	11 09 00 00 00 00 00 00 00 00 00 00 11 09 00 00     ................
+  3c:	11 09 00 00 11 09 00 00 11 09 00 00 11 09 00 00     ................
+  4c:	11 09 00 00 11 09 00 00 11 09 00 00 11 09 00 00     ................
+  5c:	11 09 00 00 11 09 00 00 11 09 00 00 11 09 00 00     ................
+  6c:	11 09 00 00 11 09 00 00 11 09 00 00 11 09 00 00     ................
+  7c:	11 09 00 00 11 09 00 00 11 09 00 00 11 09 00 00     ................
+  8c:	13 03 00 00 11 09 00 00 11 09 00 00 11 09 00 00     ................
+  9c:	11 09 00 00 11 09 00 00 11 09 00 00 11 09 00 00     ................
+  ac:	11 09 00 00 00 00 00 00 00 00 00 00 00 00 00 00     ................
+  bc:	00 00 00 00                                         ....
+
+000000c0 <main>:
+void init_peri_Clock_Config2(void);
+uint32_t duty_25 = 25;
+uint32_t duty_75 = 75;
+
+int main()
+{  
+  c0:	b580      	push	{r7, lr}
+  c2:	af00      	add	r7, sp, #0
+    /* HF CLOCK divider init*/
+   // Cy_SysClk_ClkHfSetDivider(0u); //0 - No Divider, 1 - DIV by 2, 2 = DIV by 4, 3 = DIV by 8
+    clock_config();
+  c4:	f000 f9c8 	bl	458 <clock_config>
+	/*GPIO pin init*/
+    //*((uint32_t *)0x40040100) = (1 << 4); // Set default output value of P1.4 to 1 in GPIO_PRT1_DR
+    //*((uint32_t *)0x40040108) = (6 << 12); // Set drive mode of P1.4 to Digital OP Push Pull in GPIO_PRT1_PC
+
+	/* Configure P2.1 for ADC*/
+	*((uint32_t *)0x40040208) &= ~(0x7 << 3u); // clear drive mode of P2.1 to analog mode -> GPIO2.1.PC
+  c8:	4b62      	ldr	r3, [pc, #392]	@ (254 <__HEAP_SIZE+0x54>)
+  ca:	681a      	ldr	r2, [r3, #0]
+  cc:	4b61      	ldr	r3, [pc, #388]	@ (254 <__HEAP_SIZE+0x54>)
+  ce:	2138      	movs	r1, #56	@ 0x38
+  d0:	438a      	bics	r2, r1
+  d2:	601a      	str	r2, [r3, #0]
+
+    // GPIO pin 1.2 for PWM output
+	*((uint32_t *)0x40040100) = (1 << 2); // Set default output value of P1.2 to 1 GPIO_PRT1_DR
+  d4:	4b60      	ldr	r3, [pc, #384]	@ (258 <__HEAP_SIZE+0x58>)
+  d6:	2204      	movs	r2, #4
+  d8:	601a      	str	r2, [r3, #0]
+    *((uint32_t *)0x40040108) = (6 << 6); // Set drive mode of P1.2 to Digital OP Push Pull GPIO_PRT1_PC
+  da:	4b60      	ldr	r3, [pc, #384]	@ (25c <__HEAP_SIZE+0x5c>)
+  dc:	22c0      	movs	r2, #192	@ 0xc0
+  de:	0052      	lsls	r2, r2, #1
+  e0:	601a      	str	r2, [r3, #0]
+    *((uint32_t *)0x40020100) = (8 << 8); // Assign GPIO to PWM output by selecting the MUX in HSIOM_PORT_SEL1 Register
+  e2:	4b5f      	ldr	r3, [pc, #380]	@ (260 <__HEAP_SIZE+0x60>)
+  e4:	2280      	movs	r2, #128	@ 0x80
+  e6:	0112      	lsls	r2, r2, #4
+  e8:	601a      	str	r2, [r3, #0]
+   
+    /* P5.5 -> IN2 = 1, P5.3 -> IN1 = 0 (direction). Keep direction pins as GPIO outputs */
+    GPIO_write((GPIO_PRT_Type*)0x40040500, 5, 1);
+  ea:	4b5e      	ldr	r3, [pc, #376]	@ (264 <__HEAP_SIZE+0x64>)
+  ec:	2201      	movs	r2, #1
+  ee:	2105      	movs	r1, #5
+  f0:	0018      	movs	r0, r3
+  f2:	f000 f9c1 	bl	478 <GPIO_write>
+    GPIO_SetDrivemode((GPIO_PRT_Type*)0x40040500, 5, 6);
+  f6:	4b5b      	ldr	r3, [pc, #364]	@ (264 <__HEAP_SIZE+0x64>)
+  f8:	2206      	movs	r2, #6
+  fa:	2105      	movs	r1, #5
+  fc:	0018      	movs	r0, r3
+  fe:	f000 fa9f 	bl	640 <GPIO_SetDrivemode>
+    GPIO_SetHSIOM((GPIO_PRT_Type*)0x40040500, 5, HSIOM_SEL_GPIO);
+ 102:	4b58      	ldr	r3, [pc, #352]	@ (264 <__HEAP_SIZE+0x64>)
+ 104:	2200      	movs	r2, #0
+ 106:	2105      	movs	r1, #5
+ 108:	0018      	movs	r0, r3
+ 10a:	f000 fa68 	bl	5de <GPIO_SetHSIOM>
+
+    GPIO_write((GPIO_PRT_Type*)0x40040500, 3, 0);
+ 10e:	4b55      	ldr	r3, [pc, #340]	@ (264 <__HEAP_SIZE+0x64>)
+ 110:	2200      	movs	r2, #0
+ 112:	2103      	movs	r1, #3
+ 114:	0018      	movs	r0, r3
+ 116:	f000 f9af 	bl	478 <GPIO_write>
+    GPIO_SetDrivemode((GPIO_PRT_Type*)0x40040500, 3, 6);
+ 11a:	4b52      	ldr	r3, [pc, #328]	@ (264 <__HEAP_SIZE+0x64>)
+ 11c:	2206      	movs	r2, #6
+ 11e:	2103      	movs	r1, #3
+ 120:	0018      	movs	r0, r3
+ 122:	f000 fa8d 	bl	640 <GPIO_SetDrivemode>
+    GPIO_SetHSIOM((GPIO_PRT_Type*)0x40040500, 3, HSIOM_SEL_GPIO);
+ 126:	4b4f      	ldr	r3, [pc, #316]	@ (264 <__HEAP_SIZE+0x64>)
+ 128:	2200      	movs	r2, #0
+ 12a:	2103      	movs	r1, #3
+ 12c:	0018      	movs	r0, r3
+ 12e:	f000 fa56 	bl	5de <GPIO_SetHSIOM>
+
+	/* Peripheral clock initializatio Timer3 for PWM */
+    init_peri_Clock_Config2();
+ 132:	f000 f971 	bl	418 <init_peri_Clock_Config2>
+
+    *((uint32_t *)0x40200000) &= ~(1 << 3); // Disable Timer 3  in TCPWM_CTRL Register
+ 136:	4b4c      	ldr	r3, [pc, #304]	@ (268 <__HEAP_SIZE+0x68>)
+ 138:	681a      	ldr	r2, [r3, #0]
+ 13a:	4b4b      	ldr	r3, [pc, #300]	@ (268 <__HEAP_SIZE+0x68>)
+ 13c:	2108      	movs	r1, #8
+ 13e:	438a      	bics	r2, r1
+ 140:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x402001C8) = 0; // Clear the counter register of  TCPWM3 TCPWM_CNT3_COUNTER Register
+ 142:	4b4a      	ldr	r3, [pc, #296]	@ (26c <__HEAP_SIZE+0x6c>)
+ 144:	2200      	movs	r2, #0
+ 146:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x402001E8) = 0x31; // Setting Line out behaviour in CC_MATCH_MODE and OVERFLOW_MODE in  TCPWM3 TCPWM_CNT3_TR_CTRL2 Register
+ 148:	4b49      	ldr	r3, [pc, #292]	@ (270 <__HEAP_SIZE+0x70>)
+ 14a:	2231      	movs	r2, #49	@ 0x31
+ 14c:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x402001D4) = (TIMER_PERIOD2 - 1); // Set the Period Register of TCPWM3 TCPWM_CNT3_PERIOD Register
+ 14e:	4b49      	ldr	r3, [pc, #292]	@ (274 <__HEAP_SIZE+0x74>)
+ 150:	2263      	movs	r2, #99	@ 0x63
+ 152:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x402001CC) = 0; // Compare register TCPWM3, TCPWM_CNT3_CC Regsiter set to 0 initially
+ 154:	4b48      	ldr	r3, [pc, #288]	@ (278 <__HEAP_SIZE+0x78>)
+ 156:	2200      	movs	r2, #0
+ 158:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x402001C0) |= (4 << 24) | (1 << 3); // Mode (PWM Mode) configuration,Continuous mode by default Bit position 18, and PWM_STOP_ON_KILL of for TCPWM3, TCPWM_CNT3_CTRL Regsiter
+ 15a:	4b48      	ldr	r3, [pc, #288]	@ (27c <__HEAP_SIZE+0x7c>)
+ 15c:	681a      	ldr	r2, [r3, #0]
+ 15e:	4b47      	ldr	r3, [pc, #284]	@ (27c <__HEAP_SIZE+0x7c>)
+ 160:	4947      	ldr	r1, [pc, #284]	@ (280 <__HEAP_SIZE+0x80>)
+ 162:	430a      	orrs	r2, r1
+ 164:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x40200000) |= (1 << 3); // Enable Timer 3  in TCPWM_CTRL Register
+ 166:	4b40      	ldr	r3, [pc, #256]	@ (268 <__HEAP_SIZE+0x68>)
+ 168:	681a      	ldr	r2, [r3, #0]
+ 16a:	4b3f      	ldr	r3, [pc, #252]	@ (268 <__HEAP_SIZE+0x68>)
+ 16c:	2108      	movs	r1, #8
+ 16e:	430a      	orrs	r2, r1
+ 170:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x40200008) |= (1 << 11); // Reload trigger in TCPWM_CMD Register
+ 172:	4b44      	ldr	r3, [pc, #272]	@ (284 <__HEAP_SIZE+0x84>)
+ 174:	681a      	ldr	r2, [r3, #0]
+ 176:	4b43      	ldr	r3, [pc, #268]	@ (284 <__HEAP_SIZE+0x84>)
+ 178:	2180      	movs	r1, #128	@ 0x80
+ 17a:	0109      	lsls	r1, r1, #4
+ 17c:	430a      	orrs	r2, r1
+ 17e:	601a      	str	r2, [r3, #0]
+
+
+	/* Peripheral clock initializatio ADC CLK*/
+    init_peri_Clock_Config();
+ 180:	f000 f90a 	bl	398 <init_peri_Clock_Config>
+
+	 /* Peripheral clock initializatio Timer 2 1kHz*/
+    init_peri_Clock_Config1();
+ 184:	f000 f928 	bl	3d8 <init_peri_Clock_Config1>
+
+    /*TIMER 2 - INTERRUPT*/
+	*((uint32_t *)0xE000E410) = (1 << 30); //Timer 2 IRQn=19 Priority  1 set
+ 188:	4b3f      	ldr	r3, [pc, #252]	@ (288 <__HEAP_SIZE+0x88>)
+ 18a:	2280      	movs	r2, #128	@ 0x80
+ 18c:	05d2      	lsls	r2, r2, #23
+ 18e:	601a      	str	r2, [r3, #0]
+	*((uint32_t *)0xE000E280) = 0xFFFFFFFF; //NVIC Clear Pending IRQs
+ 190:	4b3e      	ldr	r3, [pc, #248]	@ (28c <__HEAP_SIZE+0x8c>)
+ 192:	2201      	movs	r2, #1
+ 194:	4252      	negs	r2, r2
+ 196:	601a      	str	r2, [r3, #0]
+	*((uint32_t *)0xE000E100) = (1 << 19); //NVIC_EnableIRQ 19 
+ 198:	4b3d      	ldr	r3, [pc, #244]	@ (290 <__HEAP_SIZE+0x90>)
+ 19a:	2280      	movs	r2, #128	@ 0x80
+ 19c:	0312      	lsls	r2, r2, #12
+ 19e:	601a      	str	r2, [r3, #0]
+	
+    /*TIMER 2 - INIT*/
+    *((uint32_t *)0x40200000) &=~ (1<< 2); //Disable Timer 2  in TCPWM_CTRL Register
+ 1a0:	4b31      	ldr	r3, [pc, #196]	@ (268 <__HEAP_SIZE+0x68>)
+ 1a2:	681a      	ldr	r2, [r3, #0]
+ 1a4:	4b30      	ldr	r3, [pc, #192]	@ (268 <__HEAP_SIZE+0x68>)
+ 1a6:	2104      	movs	r1, #4
+ 1a8:	438a      	bics	r2, r1
+ 1aa:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x40200188) = 0; //Clear the counter register of  TCPWM2 TCPWM_CNT2_COUNTER Register
+ 1ac:	4b39      	ldr	r3, [pc, #228]	@ (294 <__HEAP_SIZE+0x94>)
+ 1ae:	2200      	movs	r2, #0
+ 1b0:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x402001A8) = 0; //Clear the  register of  TCPWM2 TCPWM_CNT2_TR_CTRL2 Register
+ 1b2:	4b39      	ldr	r3, [pc, #228]	@ (298 <__HEAP_SIZE+0x98>)
+ 1b4:	2200      	movs	r2, #0
+ 1b6:	601a      	str	r2, [r3, #0]
+
+	*((uint32_t *)0x40200194)  = (TIMER_PERIOD_MSEC1-1); //Set the Period Register of TCPWM2 TCPWM_CNT2_PERIOD Register
+ 1b8:	4b38      	ldr	r3, [pc, #224]	@ (29c <__HEAP_SIZE+0x9c>)
+ 1ba:	2263      	movs	r2, #99	@ 0x63
+ 1bc:	601a      	str	r2, [r3, #0]
+
+	*((uint32_t *)0x40200180) |= (0 << 24); //Mode configuration of for TCPWM2, TCPWM_CNT2_CTRL Regsiter 
+ 1be:	4a38      	ldr	r2, [pc, #224]	@ (2a0 <__HEAP_SIZE+0xa0>)
+ 1c0:	4b37      	ldr	r3, [pc, #220]	@ (2a0 <__HEAP_SIZE+0xa0>)
+ 1c2:	6812      	ldr	r2, [r2, #0]
+ 1c4:	601a      	str	r2, [r3, #0]
+
+	*((uint32_t *)0x402001B8) |= (1 << 0); // Set  interrupt mask  by enabling the Interrupt in TCPWM_CNT2_INTR_MASK Register for TCPWM2
+ 1c6:	4b37      	ldr	r3, [pc, #220]	@ (2a4 <__HEAP_SIZE+0xa4>)
+ 1c8:	681a      	ldr	r2, [r3, #0]
+ 1ca:	4b36      	ldr	r3, [pc, #216]	@ (2a4 <__HEAP_SIZE+0xa4>)
+ 1cc:	2101      	movs	r1, #1
+ 1ce:	430a      	orrs	r2, r1
+ 1d0:	601a      	str	r2, [r3, #0]
+
+	*((uint32_t *)0x402001B0) |= (1<<0); //Clear any previoius interrupt in  interrupt register in TCPWM_CNT2_INTR Register of TCPWM2 
+ 1d2:	4b35      	ldr	r3, [pc, #212]	@ (2a8 <__HEAP_SIZE+0xa8>)
+ 1d4:	681a      	ldr	r2, [r3, #0]
+ 1d6:	4b34      	ldr	r3, [pc, #208]	@ (2a8 <__HEAP_SIZE+0xa8>)
+ 1d8:	2101      	movs	r1, #1
+ 1da:	430a      	orrs	r2, r1
+ 1dc:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x40200000) |= (1<< 2); //Enable Timer 2  in TCPWM_CTRL Register
+ 1de:	4b22      	ldr	r3, [pc, #136]	@ (268 <__HEAP_SIZE+0x68>)
+ 1e0:	681a      	ldr	r2, [r3, #0]
+ 1e2:	4b21      	ldr	r3, [pc, #132]	@ (268 <__HEAP_SIZE+0x68>)
+ 1e4:	2104      	movs	r1, #4
+ 1e6:	430a      	orrs	r2, r1
+ 1e8:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x40200008) = (1 << 26); //Triger start Timer 2  in TCPWM_CMD Register
+ 1ea:	4b26      	ldr	r3, [pc, #152]	@ (284 <__HEAP_SIZE+0x84>)
+ 1ec:	2280      	movs	r2, #128	@ 0x80
+ 1ee:	04d2      	lsls	r2, r2, #19
+ 1f0:	601a      	str	r2, [r3, #0]
+	// *((uint32_t *)0x40020200) &= ~(0xF << 8u); // Clear HSIOM_PORT_SEL2 pin 2 -> SW GPIO
+
+
+	/*ADC INIT*/
+	//SAR_CTRL  4-> Vref=VDDA/2V, 7->BypassEn, 9->NEG_SEL=Vref, 30->SAR_SEQ=Disable, 31->SAR_En=1
+	*((uint32_t*)0x403A0000) |= ((0x6 << 4) | 
+ 1f2:	4b2e      	ldr	r3, [pc, #184]	@ (2ac <__HEAP_SIZE+0xac>)
+ 1f4:	681a      	ldr	r2, [r3, #0]
+ 1f6:	4b2d      	ldr	r3, [pc, #180]	@ (2ac <__HEAP_SIZE+0xac>)
+ 1f8:	492d      	ldr	r1, [pc, #180]	@ (2b0 <__HEAP_SIZE+0xb0>)
+ 1fa:	430a      	orrs	r2, r1
+ 1fc:	601a      	str	r2, [r3, #0]
+								 (0x7 << 9) | 
+								 (0x1 << 30)| 
+								 (0x1 << 31));
+
+	// SAR_MUX_SWITCH0 -> select Vplus to P2.1
+	*((uint32_t*)0x403A0300) = (0x1<<1u); 
+ 1fe:	4b2d      	ldr	r3, [pc, #180]	@ (2b4 <__HEAP_SIZE+0xb4>)
+ 200:	2202      	movs	r2, #2
+ 202:	601a      	str	r2, [r3, #0]
+
+	//SAR_SAMPLE_CTRL 1->Left/Right Align, 2->SingleEnded=Unsigned, 16->Continuous=True
+	*((uint32_t*)0x403A0004) |= (0x0 << 1) | 
+ 204:	4b2c      	ldr	r3, [pc, #176]	@ (2b8 <__HEAP_SIZE+0xb8>)
+ 206:	681a      	ldr	r2, [r3, #0]
+ 208:	4b2b      	ldr	r3, [pc, #172]	@ (2b8 <__HEAP_SIZE+0xb8>)
+ 20a:	2180      	movs	r1, #128	@ 0x80
+ 20c:	0249      	lsls	r1, r1, #9
+ 20e:	430a      	orrs	r2, r1
+ 210:	601a      	str	r2, [r3, #0]
+								(0x0 << 2) |
+								(0x1 << 16);
+	
+	//SAMPLE_TIME01 -> set Time0 to 10 sampling adc clock cycles
+	*((uint32_t*)0x403A0010) |= (0xA);
+ 212:	4b2a      	ldr	r3, [pc, #168]	@ (2bc <__HEAP_SIZE+0xbc>)
+ 214:	681a      	ldr	r2, [r3, #0]
+ 216:	4b29      	ldr	r3, [pc, #164]	@ (2bc <__HEAP_SIZE+0xbc>)
+ 218:	210a      	movs	r1, #10
+ 21a:	430a      	orrs	r2, r1
+ 21c:	601a      	str	r2, [r3, #0]
+	
+	// SAR_CHAN0_CONFIG -> 0-6 ->pin and port address to P2.1, 12&13->SAMPLE_TIME=0, 9->RESOLUTION=MAX(12)
+	*((uint32_t*)0x403A0080) =  (0x1 << 0)  |
+ 21e:	4b28      	ldr	r3, [pc, #160]	@ (2c0 <__HEAP_SIZE+0xc0>)
+ 220:	2201      	movs	r2, #1
+ 222:	601a      	str	r2, [r3, #0]
+								(0x0 << 9) |
+								(0x0 << 12);
+
+								
+	//SAR_CHAN_EN -> Channel 0 enable
+	*((uint32_t*)0x403A0020) = (0x1<<0);
+ 224:	4b27      	ldr	r3, [pc, #156]	@ (2c4 <__HEAP_SIZE+0xc4>)
+ 226:	2201      	movs	r2, #1
+ 228:	601a      	str	r2, [r3, #0]
+
+    enable_irq();
+ 22a:	f000 faa1 	bl	770 <enable_irq>
+    {
+		//SAR_START_CTRL -> Start ADC conversion
+       // *((uint32_t*)0x403A0024) = (0x1<<0); 
+
+		// SAR_INTR-> check for EOS -Wail till ADC completes conversion
+		while( (*((uint32_t*)0x403A0210) & 0x1) != 0x1) 
+ 22e:	46c0      	nop			@ (mov r8, r8)
+ 230:	4b25      	ldr	r3, [pc, #148]	@ (2c8 <__HEAP_SIZE+0xc8>)
+ 232:	681b      	ldr	r3, [r3, #0]
+ 234:	2201      	movs	r2, #1
+ 236:	4013      	ands	r3, r2
+ 238:	d0fa      	beq.n	230 <__HEAP_SIZE+0x30>
+        { }
+
+		// SAR_CHAN_RESULT0 -> Read result
+		chanresult1 = (uint16_t)((*(uint32_t*)0x403A0180) & 0xFFF); 
+ 23a:	4b24      	ldr	r3, [pc, #144]	@ (2cc <__HEAP_SIZE+0xcc>)
+ 23c:	681b      	ldr	r3, [r3, #0]
+ 23e:	b29b      	uxth	r3, r3
+ 240:	051b      	lsls	r3, r3, #20
+ 242:	0d1b      	lsrs	r3, r3, #20
+ 244:	b29a      	uxth	r2, r3
+ 246:	4b22      	ldr	r3, [pc, #136]	@ (2d0 <__HEAP_SIZE+0xd0>)
+ 248:	801a      	strh	r2, [r3, #0]
+		// {
+		// 	// Set P2.2 -> TURNS OFF LED10
+		// 	*((uint32_t *)0x40040200) |= (1 << 2); 
+		// }
+
+		Delay(5000);
+ 24a:	4b22      	ldr	r3, [pc, #136]	@ (2d4 <__HEAP_SIZE+0xd4>)
+ 24c:	0018      	movs	r0, r3
+ 24e:	f000 f843 	bl	2d8 <Delay>
+		while( (*((uint32_t*)0x403A0210) & 0x1) != 0x1) 
+ 252:	e7ec      	b.n	22e <__HEAP_SIZE+0x2e>
+ 254:	40040208 	.word	0x40040208
+ 258:	40040100 	.word	0x40040100
+ 25c:	40040108 	.word	0x40040108
+ 260:	40020100 	.word	0x40020100
+ 264:	40040500 	.word	0x40040500
+ 268:	40200000 	.word	0x40200000
+ 26c:	402001c8 	.word	0x402001c8
+ 270:	402001e8 	.word	0x402001e8
+ 274:	402001d4 	.word	0x402001d4
+ 278:	402001cc 	.word	0x402001cc
+ 27c:	402001c0 	.word	0x402001c0
+ 280:	04000008 	.word	0x04000008
+ 284:	40200008 	.word	0x40200008
+ 288:	e000e410 	.word	0xe000e410
+ 28c:	e000e280 	.word	0xe000e280
+ 290:	e000e100 	.word	0xe000e100
+ 294:	40200188 	.word	0x40200188
+ 298:	402001a8 	.word	0x402001a8
+ 29c:	40200194 	.word	0x40200194
+ 2a0:	40200180 	.word	0x40200180
+ 2a4:	402001b8 	.word	0x402001b8
+ 2a8:	402001b0 	.word	0x402001b0
+ 2ac:	403a0000 	.word	0x403a0000
+ 2b0:	c0000ee0 	.word	0xc0000ee0
+ 2b4:	403a0300 	.word	0x403a0300
+ 2b8:	403a0004 	.word	0x403a0004
+ 2bc:	403a0010 	.word	0x403a0010
+ 2c0:	403a0080 	.word	0x403a0080
+ 2c4:	403a0020 	.word	0x403a0020
+ 2c8:	403a0210 	.word	0x403a0210
+ 2cc:	403a0180 	.word	0x403a0180
+ 2d0:	2000000a 	.word	0x2000000a
+ 2d4:	00001388 	.word	0x00001388
+
+000002d8 <Delay>:
+    return 0;
+}
+
+/*Delay with simple for loops*/
+void Delay(int32_t delayNumber)
+{
+ 2d8:	b580      	push	{r7, lr}
+ 2da:	b084      	sub	sp, #16
+ 2dc:	af00      	add	r7, sp, #0
+ 2de:	6078      	str	r0, [r7, #4]
+    for(int32_t i=0; i<delayNumber; i++);
+ 2e0:	2300      	movs	r3, #0
+ 2e2:	60fb      	str	r3, [r7, #12]
+ 2e4:	e002      	b.n	2ec <Delay+0x14>
+ 2e6:	68fb      	ldr	r3, [r7, #12]
+ 2e8:	3301      	adds	r3, #1
+ 2ea:	60fb      	str	r3, [r7, #12]
+ 2ec:	68fa      	ldr	r2, [r7, #12]
+ 2ee:	687b      	ldr	r3, [r7, #4]
+ 2f0:	429a      	cmp	r2, r3
+ 2f2:	dbf8      	blt.n	2e6 <Delay+0xe>
+    for(int32_t i=0; i<delayNumber; i++);
+ 2f4:	2300      	movs	r3, #0
+ 2f6:	60bb      	str	r3, [r7, #8]
+ 2f8:	e002      	b.n	300 <Delay+0x28>
+ 2fa:	68bb      	ldr	r3, [r7, #8]
+ 2fc:	3301      	adds	r3, #1
+ 2fe:	60bb      	str	r3, [r7, #8]
+ 300:	68ba      	ldr	r2, [r7, #8]
+ 302:	687b      	ldr	r3, [r7, #4]
+ 304:	429a      	cmp	r2, r3
+ 306:	dbf8      	blt.n	2fa <Delay+0x22>
+}
+ 308:	46c0      	nop			@ (mov r8, r8)
+ 30a:	46c0      	nop			@ (mov r8, r8)
+ 30c:	46bd      	mov	sp, r7
+ 30e:	b004      	add	sp, #16
+ 310:	bd80      	pop	{r7, pc}
+
+00000312 <tcpwm_interrupts_2_IRQHandler>:
+
+
+
+/*Timer 2 interrupt*/
+void tcpwm_interrupts_2_IRQHandler(void)
+{
+ 312:	b580      	push	{r7, lr}
+ 314:	b082      	sub	sp, #8
+ 316:	af00      	add	r7, sp, #0
+    uint32_t chanresult;
+    /* Clear the terminal count interrupt */
+    *((uint32_t *)0x402001B0) |= (1<<0); //clear interrupt  interrupt in TCPWM_CNT2_INTR
+ 318:	4b19      	ldr	r3, [pc, #100]	@ (380 <tcpwm_interrupts_2_IRQHandler+0x6e>)
+ 31a:	681a      	ldr	r2, [r3, #0]
+ 31c:	4b18      	ldr	r3, [pc, #96]	@ (380 <tcpwm_interrupts_2_IRQHandler+0x6e>)
+ 31e:	2101      	movs	r1, #1
+ 320:	430a      	orrs	r2, r1
+ 322:	601a      	str	r2, [r3, #0]
+    for(int i=0;i<=10;i++){
+ 324:	2300      	movs	r3, #0
+ 326:	603b      	str	r3, [r7, #0]
+ 328:	e00a      	b.n	340 <tcpwm_interrupts_2_IRQHandler+0x2e>
+        chanresult += (uint16_t)((*(uint32_t*)0x403A0180) & 0xFFF); 
+ 32a:	4b16      	ldr	r3, [pc, #88]	@ (384 <tcpwm_interrupts_2_IRQHandler+0x72>)
+ 32c:	681b      	ldr	r3, [r3, #0]
+ 32e:	b29b      	uxth	r3, r3
+ 330:	051b      	lsls	r3, r3, #20
+ 332:	0d1b      	lsrs	r3, r3, #20
+ 334:	687a      	ldr	r2, [r7, #4]
+ 336:	18d3      	adds	r3, r2, r3
+ 338:	607b      	str	r3, [r7, #4]
+    for(int i=0;i<=10;i++){
+ 33a:	683b      	ldr	r3, [r7, #0]
+ 33c:	3301      	adds	r3, #1
+ 33e:	603b      	str	r3, [r7, #0]
+ 340:	683b      	ldr	r3, [r7, #0]
+ 342:	2b0a      	cmp	r3, #10
+ 344:	ddf1      	ble.n	32a <tcpwm_interrupts_2_IRQHandler+0x18>
+    }
+	// chanresult3 = (uint16_t)((*(uint32_t*)0x403A0180) & 0xFFF); 
+    // chanresult1 = (uint16_t)((*(uint32_t*)0x403A0180) & 0xFFF); 
+    // chanresult2 = (uint16_t)((*(uint32_t*)0x403A0180) & 0xFFF);
+    // chanresult = chanresult1+chanresult2+chanresult3;
+    chanresult = chanresult / 10; // Averaging the 10 ADC readings
+ 346:	687b      	ldr	r3, [r7, #4]
+ 348:	210a      	movs	r1, #10
+ 34a:	0018      	movs	r0, r3
+ 34c:	f000 fae8 	bl	920 <__udivsi3>
+ 350:	0003      	movs	r3, r0
+ 352:	607b      	str	r3, [r7, #4]
+
+    if (chanresult < 1000)
+ 354:	687a      	ldr	r2, [r7, #4]
+ 356:	23fa      	movs	r3, #250	@ 0xfa
+ 358:	009b      	lsls	r3, r3, #2
+ 35a:	429a      	cmp	r2, r3
+ 35c:	d204      	bcs.n	368 <tcpwm_interrupts_2_IRQHandler+0x56>
+	{
+		//*((volatile uint32_t *)0x40200190) = (uint32_t)duty_25; // Set compare register to 0 to stop the motor
+        *((volatile uint32_t *)0x402001CC) = (uint32_t)duty_75;
+ 35e:	4a0a      	ldr	r2, [pc, #40]	@ (388 <tcpwm_interrupts_2_IRQHandler+0x76>)
+ 360:	4b0a      	ldr	r3, [pc, #40]	@ (38c <tcpwm_interrupts_2_IRQHandler+0x7a>)
+ 362:	681b      	ldr	r3, [r3, #0]
+ 364:	6013      	str	r3, [r2, #0]
+        *((volatile uint32_t *)0x402001CC) = (uint32_t)duty_25;
+	}
+    //Nvic_ClearPendingIRQ(19); //Clear Pending IRQ in NVIC for Timer 2 IRQn=19
+    /* Toggle the LED */
+    //*((uint32_t *)0x40040148) |= (1<<4); //Toggle the LED on P1.4 by inverting in GPIO_PRT1_DR_INV Register 
+}
+ 366:	e007      	b.n	378 <tcpwm_interrupts_2_IRQHandler+0x66>
+	else if (chanresult > 1500)
+ 368:	687b      	ldr	r3, [r7, #4]
+ 36a:	4a09      	ldr	r2, [pc, #36]	@ (390 <tcpwm_interrupts_2_IRQHandler+0x7e>)
+ 36c:	4293      	cmp	r3, r2
+ 36e:	d903      	bls.n	378 <tcpwm_interrupts_2_IRQHandler+0x66>
+        *((volatile uint32_t *)0x402001CC) = (uint32_t)duty_25;
+ 370:	4a05      	ldr	r2, [pc, #20]	@ (388 <tcpwm_interrupts_2_IRQHandler+0x76>)
+ 372:	4b08      	ldr	r3, [pc, #32]	@ (394 <tcpwm_interrupts_2_IRQHandler+0x82>)
+ 374:	681b      	ldr	r3, [r3, #0]
+ 376:	6013      	str	r3, [r2, #0]
+}
+ 378:	46c0      	nop			@ (mov r8, r8)
+ 37a:	46bd      	mov	sp, r7
+ 37c:	b002      	add	sp, #8
+ 37e:	bd80      	pop	{r7, pc}
+ 380:	402001b0 	.word	0x402001b0
+ 384:	403a0180 	.word	0x403a0180
+ 388:	402001cc 	.word	0x402001cc
+ 38c:	20000004 	.word	0x20000004
+ 390:	000005dc 	.word	0x000005dc
+ 394:	20000000 	.word	0x20000000
+
+00000398 <init_peri_Clock_Config>:
+
+/*Peripheral clock initilizations*/
+void init_peri_Clock_Config()
+{
+ 398:	b580      	push	{r7, lr}
+ 39a:	af00      	add	r7, sp, #0
+	/* ADC CLOCK CONFIGURATION*/
+	*((uint32_t *)0x40010000) = (1<<30)|(1<<6)|(1<<0); // Disable the Divider 1 using PERI_DIV_CMD 
+ 39c:	4b09      	ldr	r3, [pc, #36]	@ (3c4 <init_peri_Clock_Config+0x2c>)
+ 39e:	4a0a      	ldr	r2, [pc, #40]	@ (3c8 <init_peri_Clock_Config+0x30>)
+ 3a0:	601a      	str	r2, [r3, #0]
+	*((uint32_t *)0x40010304) = (2 - 1) << 8 ; //Set the divider value in PERI_DIV_16_CTL1, We are configuring Divider 1 to 12MHz
+ 3a2:	4b0a      	ldr	r3, [pc, #40]	@ (3cc <init_peri_Clock_Config+0x34>)
+ 3a4:	2280      	movs	r2, #128	@ 0x80
+ 3a6:	0052      	lsls	r2, r2, #1
+ 3a8:	601a      	str	r2, [r3, #0]
+	*((uint32_t *)0x40010000) |= (1<<31) |(3<<14) |(63<<8) |(1<<6)|(1<<0); //PERI_DIV_CMD 
+ 3aa:	4b06      	ldr	r3, [pc, #24]	@ (3c4 <init_peri_Clock_Config+0x2c>)
+ 3ac:	681a      	ldr	r2, [r3, #0]
+ 3ae:	4b05      	ldr	r3, [pc, #20]	@ (3c4 <init_peri_Clock_Config+0x2c>)
+ 3b0:	4907      	ldr	r1, [pc, #28]	@ (3d0 <init_peri_Clock_Config+0x38>)
+ 3b2:	430a      	orrs	r2, r1
+ 3b4:	601a      	str	r2, [r3, #0]
+	*((uint32_t *)0x40010148) = (1<<6)|(1<<0); // Specify Divider type 7:6 and Selected Divider 3:0 (Divider 1) in register PERI_PCLK_CTL18 ADC is PERIPHERAL 18
+ 3b6:	4b07      	ldr	r3, [pc, #28]	@ (3d4 <init_peri_Clock_Config+0x3c>)
+ 3b8:	2241      	movs	r2, #65	@ 0x41
+ 3ba:	601a      	str	r2, [r3, #0]
+}
+ 3bc:	46c0      	nop			@ (mov r8, r8)
+ 3be:	46bd      	mov	sp, r7
+ 3c0:	bd80      	pop	{r7, pc}
+ 3c2:	46c0      	nop			@ (mov r8, r8)
+ 3c4:	40010000 	.word	0x40010000
+ 3c8:	40000041 	.word	0x40000041
+ 3cc:	40010304 	.word	0x40010304
+ 3d0:	8000ff41 	.word	0x8000ff41
+ 3d4:	40010148 	.word	0x40010148
+
+000003d8 <init_peri_Clock_Config1>:
+/*Peripheral clock initilizations*/
+void init_peri_Clock_Config1()
+{
+ 3d8:	b580      	push	{r7, lr}
+ 3da:	af00      	add	r7, sp, #0
+    //TIMER 2 TIMER- CLOCK
+    *((uint32_t *)0x40010000) = (1<<30); // Disable the Divider using PERI_DIV_CMD 
+ 3dc:	4b09      	ldr	r3, [pc, #36]	@ (404 <init_peri_Clock_Config1+0x2c>)
+ 3de:	2280      	movs	r2, #128	@ 0x80
+ 3e0:	05d2      	lsls	r2, r2, #23
+ 3e2:	601a      	str	r2, [r3, #0]
+    //1KHz
+    *((uint32_t *)0x4001030C) = (24000 - 1) << 8 ; //Set the divider value in PERI_DIV_16_CTL3, We are configuring Divider 3 
+ 3e4:	4b08      	ldr	r3, [pc, #32]	@ (408 <init_peri_Clock_Config1+0x30>)
+ 3e6:	4a09      	ldr	r2, [pc, #36]	@ (40c <init_peri_Clock_Config1+0x34>)
+ 3e8:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x40010000) |= (1<<31) |(3<<14) |(63<<8) |(1<<6) | (3 << 0); //PERI_DIV_CMD 
+ 3ea:	4b06      	ldr	r3, [pc, #24]	@ (404 <init_peri_Clock_Config1+0x2c>)
+ 3ec:	681a      	ldr	r2, [r3, #0]
+ 3ee:	4b05      	ldr	r3, [pc, #20]	@ (404 <init_peri_Clock_Config1+0x2c>)
+ 3f0:	4907      	ldr	r1, [pc, #28]	@ (410 <init_peri_Clock_Config1+0x38>)
+ 3f2:	430a      	orrs	r2, r1
+ 3f4:	601a      	str	r2, [r3, #0]
+    //Enable the divder 31:bit, Keep 3 at 15:14 and 63 13:8 this selects the HFCLK as reference , Select 16 bit divider 7:6, and Select the divider no 3 using 5:0;
+
+    *((uint32_t *)0x40010120) = (1<<6)|(3<<0); // Specify Divider type 7:6 and Selected Divider 3:0 in register PERI_PCLK_CTL8 TCPWM2 is PERIPHERAL 8
+ 3f6:	4b07      	ldr	r3, [pc, #28]	@ (414 <init_peri_Clock_Config1+0x3c>)
+ 3f8:	2243      	movs	r2, #67	@ 0x43
+ 3fa:	601a      	str	r2, [r3, #0]
+
+}
+ 3fc:	46c0      	nop			@ (mov r8, r8)
+ 3fe:	46bd      	mov	sp, r7
+ 400:	bd80      	pop	{r7, pc}
+ 402:	46c0      	nop			@ (mov r8, r8)
+ 404:	40010000 	.word	0x40010000
+ 408:	4001030c 	.word	0x4001030c
+ 40c:	005dbf00 	.word	0x005dbf00
+ 410:	8000ff43 	.word	0x8000ff43
+ 414:	40010120 	.word	0x40010120
+
+00000418 <init_peri_Clock_Config2>:
+
+void init_peri_Clock_Config2()
+{
+ 418:	b580      	push	{r7, lr}
+ 41a:	af00      	add	r7, sp, #0
+    // TIMER 3 PWM- CLOCK
+    *((uint32_t *)0x40010000) = (1 << 30) | (1 << 6) | (0 << 0); // Disable the Divider 0 using PERI_DIV_CMD
+ 41c:	4b09      	ldr	r3, [pc, #36]	@ (444 <init_peri_Clock_Config2+0x2c>)
+ 41e:	4a0a      	ldr	r2, [pc, #40]	@ (448 <init_peri_Clock_Config2+0x30>)
+ 420:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x40010300) = (240 - 1) << 8; // Set the divider value in PERI_DIV_16_CTL0, We are configuring Divider 0
+ 422:	4b0a      	ldr	r3, [pc, #40]	@ (44c <init_peri_Clock_Config2+0x34>)
+ 424:	22ef      	movs	r2, #239	@ 0xef
+ 426:	0212      	lsls	r2, r2, #8
+ 428:	601a      	str	r2, [r3, #0]
+
+    *((uint32_t *)0x40010000) |= (1 << 31) | (3 << 14) | (63 << 8) | (1 << 6) | (0 << 0); // PERI_DIV_CMD
+ 42a:	4b06      	ldr	r3, [pc, #24]	@ (444 <init_peri_Clock_Config2+0x2c>)
+ 42c:	681a      	ldr	r2, [r3, #0]
+ 42e:	4b05      	ldr	r3, [pc, #20]	@ (444 <init_peri_Clock_Config2+0x2c>)
+ 430:	4907      	ldr	r1, [pc, #28]	@ (450 <init_peri_Clock_Config2+0x38>)
+ 432:	430a      	orrs	r2, r1
+ 434:	601a      	str	r2, [r3, #0]
+    // Enable the divder 31:bit, Keep 3 at 15:14 and 63 13:8 this selects the HFCLK as reference , Select 16 bit divider 7:6, and Select the divider number 0 using 5:0
+
+    *((uint32_t *)0x40010124) = (1 << 6) | (0 << 0); // Specify Divider type 7:6 and Selected Divider 3:0 (Divider 0) in register PERI_PCLK_CTL9 TCPWM3 is PERIPHERAL 9
+ 436:	4b07      	ldr	r3, [pc, #28]	@ (454 <init_peri_Clock_Config2+0x3c>)
+ 438:	2240      	movs	r2, #64	@ 0x40
+ 43a:	601a      	str	r2, [r3, #0]
+}
+ 43c:	46c0      	nop			@ (mov r8, r8)
+ 43e:	46bd      	mov	sp, r7
+ 440:	bd80      	pop	{r7, pc}
+ 442:	46c0      	nop			@ (mov r8, r8)
+ 444:	40010000 	.word	0x40010000
+ 448:	40000040 	.word	0x40000040
+ 44c:	40010300 	.word	0x40010300
+ 450:	8000ff40 	.word	0x8000ff40
+ 454:	40010124 	.word	0x40010124
+
+00000458 <clock_config>:
+
+
+void clock_config(void)
+{
+ 458:	b580      	push	{r7, lr}
+ 45a:	af00      	add	r7, sp, #0
+    *((uint32_t *)0x40030F08) = (0<<0); //selecting IMO clock frequency of 24MHz in CLK_IMO_ SELECT register.
+ 45c:	4b04      	ldr	r3, [pc, #16]	@ (470 <clock_config+0x18>)
+ 45e:	2200      	movs	r2, #0
+ 460:	601a      	str	r2, [r3, #0]
+    //*((uint32_t *)0x40030030)=(1<<31);//enbale the the IMO CLOCK Using CLK_IMO_CONFIG. By default it is one so no need to set this.
+    *((uint32_t *)0x40030028)  = (0<<0)| (0<<2); //Selecting HFCLK_SEL as IMO[1:0] and HFCLK_DIV as '0'[3:2] in CLk_SELECT register.
+ 462:	4b04      	ldr	r3, [pc, #16]	@ (474 <clock_config+0x1c>)
+ 464:	2200      	movs	r2, #0
+ 466:	601a      	str	r2, [r3, #0]
+
+ 468:	46c0      	nop			@ (mov r8, r8)
+ 46a:	46bd      	mov	sp, r7
+ 46c:	bd80      	pop	{r7, pc}
+ 46e:	46c0      	nop			@ (mov r8, r8)
+ 470:	40030f08 	.word	0x40030f08
+ 474:	40030028 	.word	0x40030028
+
+00000478 <GPIO_write>:
+#include <stdint.h>
+#include "gpio.h"
+
+void GPIO_write(GPIO_PRT_Type* base, uint32_t pinNum, uint32_t value)
+{
+ 478:	b580      	push	{r7, lr}
+ 47a:	b084      	sub	sp, #16
+ 47c:	af00      	add	r7, sp, #0
+ 47e:	60f8      	str	r0, [r7, #12]
+ 480:	60b9      	str	r1, [r7, #8]
+ 482:	607a      	str	r2, [r7, #4]
+    /* Thread-safe: Directly access the pin registers instead of base->OUT */
+    if(0UL == value)
+ 484:	687b      	ldr	r3, [r7, #4]
+ 486:	2b00      	cmp	r3, #0
+ 488:	d105      	bne.n	496 <GPIO_write+0x1e>
+    {
+        GPIO_PRT_OUT_CLR(base) = CY_GPIO_DR_MASK << pinNum;
+ 48a:	2201      	movs	r2, #1
+ 48c:	68bb      	ldr	r3, [r7, #8]
+ 48e:	409a      	lsls	r2, r3
+ 490:	68fb      	ldr	r3, [r7, #12]
+ 492:	645a      	str	r2, [r3, #68]	@ 0x44
+    }
+    else
+    {
+        GPIO_PRT_OUT_SET(base) = CY_GPIO_DR_MASK << pinNum;
+    }
+}
+ 494:	e004      	b.n	4a0 <GPIO_write+0x28>
+        GPIO_PRT_OUT_SET(base) = CY_GPIO_DR_MASK << pinNum;
+ 496:	2201      	movs	r2, #1
+ 498:	68bb      	ldr	r3, [r7, #8]
+ 49a:	409a      	lsls	r2, r3
+ 49c:	68fb      	ldr	r3, [r7, #12]
+ 49e:	641a      	str	r2, [r3, #64]	@ 0x40
+}
+ 4a0:	46c0      	nop			@ (mov r8, r8)
+ 4a2:	46bd      	mov	sp, r7
+ 4a4:	b004      	add	sp, #16
+ 4a6:	bd80      	pop	{r7, pc}
+
+000004a8 <GPIO_Read>:
+
+uint32_t GPIO_Read(GPIO_PRT_Type* base, uint32_t pinNum)
+{
+ 4a8:	b580      	push	{r7, lr}
+ 4aa:	b082      	sub	sp, #8
+ 4ac:	af00      	add	r7, sp, #0
+ 4ae:	6078      	str	r0, [r7, #4]
+ 4b0:	6039      	str	r1, [r7, #0]
+    return (GPIO_PRT_IN(base) >> (pinNum)) & CY_GPIO_PS_MASK;
+ 4b2:	687b      	ldr	r3, [r7, #4]
+ 4b4:	685a      	ldr	r2, [r3, #4]
+ 4b6:	683b      	ldr	r3, [r7, #0]
+ 4b8:	40da      	lsrs	r2, r3
+ 4ba:	0013      	movs	r3, r2
+ 4bc:	2201      	movs	r2, #1
+ 4be:	4013      	ands	r3, r2
+}
+ 4c0:	0018      	movs	r0, r3
+ 4c2:	46bd      	mov	sp, r7
+ 4c4:	b002      	add	sp, #8
+ 4c6:	bd80      	pop	{r7, pc}
+
+000004c8 <GPIO_Set>:
+
+
+void GPIO_Set(GPIO_PRT_Type* base, uint32_t pinNum)
+{
+ 4c8:	b580      	push	{r7, lr}
+ 4ca:	b082      	sub	sp, #8
+ 4cc:	af00      	add	r7, sp, #0
+ 4ce:	6078      	str	r0, [r7, #4]
+ 4d0:	6039      	str	r1, [r7, #0]
+
+    GPIO_PRT_OUT_SET(base) = CY_GPIO_DR_MASK << pinNum;
+ 4d2:	2201      	movs	r2, #1
+ 4d4:	683b      	ldr	r3, [r7, #0]
+ 4d6:	409a      	lsls	r2, r3
+ 4d8:	687b      	ldr	r3, [r7, #4]
+ 4da:	641a      	str	r2, [r3, #64]	@ 0x40
+}
+ 4dc:	46c0      	nop			@ (mov r8, r8)
+ 4de:	46bd      	mov	sp, r7
+ 4e0:	b002      	add	sp, #8
+ 4e2:	bd80      	pop	{r7, pc}
+
+000004e4 <GPIO_Clr>:
+
+void GPIO_Clr(GPIO_PRT_Type* base, uint32_t pinNum)
+{
+ 4e4:	b580      	push	{r7, lr}
+ 4e6:	b082      	sub	sp, #8
+ 4e8:	af00      	add	r7, sp, #0
+ 4ea:	6078      	str	r0, [r7, #4]
+ 4ec:	6039      	str	r1, [r7, #0]
+    GPIO_PRT_OUT_CLR(base) = CY_GPIO_DR_MASK << pinNum;
+ 4ee:	2201      	movs	r2, #1
+ 4f0:	683b      	ldr	r3, [r7, #0]
+ 4f2:	409a      	lsls	r2, r3
+ 4f4:	687b      	ldr	r3, [r7, #4]
+ 4f6:	645a      	str	r2, [r3, #68]	@ 0x44
+}
+ 4f8:	46c0      	nop			@ (mov r8, r8)
+ 4fa:	46bd      	mov	sp, r7
+ 4fc:	b002      	add	sp, #8
+ 4fe:	bd80      	pop	{r7, pc}
+
+00000500 <GPIO_Inv>:
+
+void GPIO_Inv(GPIO_PRT_Type* base, uint32_t pinNum)
+{
+ 500:	b580      	push	{r7, lr}
+ 502:	b082      	sub	sp, #8
+ 504:	af00      	add	r7, sp, #0
+ 506:	6078      	str	r0, [r7, #4]
+ 508:	6039      	str	r1, [r7, #0]
+
+    GPIO_PRT_OUT_INV(base) = CY_GPIO_DR_MASK << pinNum;
+ 50a:	2201      	movs	r2, #1
+ 50c:	683b      	ldr	r3, [r7, #0]
+ 50e:	409a      	lsls	r2, r3
+ 510:	687b      	ldr	r3, [r7, #4]
+ 512:	649a      	str	r2, [r3, #72]	@ 0x48
+}
+ 514:	46c0      	nop			@ (mov r8, r8)
+ 516:	46bd      	mov	sp, r7
+ 518:	b002      	add	sp, #8
+ 51a:	bd80      	pop	{r7, pc}
+
+0000051c <gpio_init>:
+
+void gpio_init(GPIO_PRT_Type* base, const cy_stc_gpio_prt_config_t *config)
+{
+ 51c:	b580      	push	{r7, lr}
+ 51e:	b084      	sub	sp, #16
+ 520:	af00      	add	r7, sp, #0
+ 522:	6078      	str	r0, [r7, #4]
+ 524:	6039      	str	r1, [r7, #0]
+        uint32_t portNum;
+        HSIOM_PRT_Type* baseHSIOM;
+
+        portNum = ((uint32_t)(base) - 0x40040000UL) / 0x00000100UL;
+ 526:	687b      	ldr	r3, [r7, #4]
+ 528:	4a0f      	ldr	r2, [pc, #60]	@ (568 <gpio_init+0x4c>)
+ 52a:	4694      	mov	ip, r2
+ 52c:	4463      	add	r3, ip
+ 52e:	0a1b      	lsrs	r3, r3, #8
+ 530:	60fb      	str	r3, [r7, #12]
+        baseHSIOM = (HSIOM_PRT_Type*)(0x40020000UL + (0x00000100UL * portNum));
+ 532:	68fb      	ldr	r3, [r7, #12]
+ 534:	4a0d      	ldr	r2, [pc, #52]	@ (56c <gpio_init+0x50>)
+ 536:	4694      	mov	ip, r2
+ 538:	4463      	add	r3, ip
+ 53a:	021b      	lsls	r3, r3, #8
+ 53c:	60bb      	str	r3, [r7, #8]
+
+        (((GPIO_PRT_Type*)(base))->DR)              = config->dr;
+ 53e:	683b      	ldr	r3, [r7, #0]
+ 540:	681a      	ldr	r2, [r3, #0]
+ 542:	687b      	ldr	r3, [r7, #4]
+ 544:	601a      	str	r2, [r3, #0]
+        (((GPIO_PRT_Type*)(base))->PC)             = config->pc;
+ 546:	683b      	ldr	r3, [r7, #0]
+ 548:	689a      	ldr	r2, [r3, #8]
+ 54a:	687b      	ldr	r3, [r7, #4]
+ 54c:	609a      	str	r2, [r3, #8]
+        (((GPIO_PRT_Type*)(base))->PC2)             = config->pc2;
+ 54e:	683b      	ldr	r3, [r7, #0]
+ 550:	68da      	ldr	r2, [r3, #12]
+ 552:	687b      	ldr	r3, [r7, #4]
+ 554:	619a      	str	r2, [r3, #24]
+        (((HSIOM_PRT_Type *)(baseHSIOM))->PORT_SEL)  = config->selActive;
+ 556:	683b      	ldr	r3, [r7, #0]
+ 558:	691a      	ldr	r2, [r3, #16]
+ 55a:	68bb      	ldr	r3, [r7, #8]
+ 55c:	601a      	str	r2, [r3, #0]
+}
+ 55e:	46c0      	nop			@ (mov r8, r8)
+ 560:	46bd      	mov	sp, r7
+ 562:	b004      	add	sp, #16
+ 564:	bd80      	pop	{r7, pc}
+ 566:	46c0      	nop			@ (mov r8, r8)
+ 568:	bffc0000 	.word	0xbffc0000
+ 56c:	00400200 	.word	0x00400200
+
+00000570 <GPIO_Pin_Init>:
+
+void GPIO_Pin_Init(GPIO_PRT_Type *base, uint32_t pinNum, const cy_stc_gpio_pin_config_t *config, uint8_t hsiom)
+{
+ 570:	b580      	push	{r7, lr}
+ 572:	b084      	sub	sp, #16
+ 574:	af00      	add	r7, sp, #0
+ 576:	60f8      	str	r0, [r7, #12]
+ 578:	60b9      	str	r1, [r7, #8]
+ 57a:	607a      	str	r2, [r7, #4]
+ 57c:	001a      	movs	r2, r3
+ 57e:	1cfb      	adds	r3, r7, #3
+ 580:	701a      	strb	r2, [r3, #0]
+        GPIO_write(base, pinNum, config->outVal);
+ 582:	687b      	ldr	r3, [r7, #4]
+ 584:	681a      	ldr	r2, [r3, #0]
+ 586:	68b9      	ldr	r1, [r7, #8]
+ 588:	68fb      	ldr	r3, [r7, #12]
+ 58a:	0018      	movs	r0, r3
+ 58c:	f7ff ff74 	bl	478 <GPIO_write>
+        GPIO_SetDrivemode(base, pinNum, config->driveMode);
+ 590:	687b      	ldr	r3, [r7, #4]
+ 592:	685a      	ldr	r2, [r3, #4]
+ 594:	68b9      	ldr	r1, [r7, #8]
+ 596:	68fb      	ldr	r3, [r7, #12]
+ 598:	0018      	movs	r0, r3
+ 59a:	f000 f851 	bl	640 <GPIO_SetDrivemode>
+        GPIO_SetHSIOM(base, pinNum, hsiom);
+ 59e:	1cfb      	adds	r3, r7, #3
+ 5a0:	781a      	ldrb	r2, [r3, #0]
+ 5a2:	68b9      	ldr	r1, [r7, #8]
+ 5a4:	68fb      	ldr	r3, [r7, #12]
+ 5a6:	0018      	movs	r0, r3
+ 5a8:	f000 f819 	bl	5de <GPIO_SetHSIOM>
+
+        GPIO_SetInterruptEdge(base, pinNum, config->intEdge);
+ 5ac:	687b      	ldr	r3, [r7, #4]
+ 5ae:	689a      	ldr	r2, [r3, #8]
+ 5b0:	68b9      	ldr	r1, [r7, #8]
+ 5b2:	68fb      	ldr	r3, [r7, #12]
+ 5b4:	0018      	movs	r0, r3
+ 5b6:	f000 f877 	bl	6a8 <GPIO_SetInterruptEdge>
+        GPIO_SetVtrip(base, config->vtrip);
+ 5ba:	687b      	ldr	r3, [r7, #4]
+ 5bc:	68da      	ldr	r2, [r3, #12]
+ 5be:	68fb      	ldr	r3, [r7, #12]
+ 5c0:	0011      	movs	r1, r2
+ 5c2:	0018      	movs	r0, r3
+ 5c4:	f000 f88f 	bl	6e6 <GPIO_SetVtrip>
+        GPIO_SetSlewRate(base, config->slewRate);
+ 5c8:	687b      	ldr	r3, [r7, #4]
+ 5ca:	691a      	ldr	r2, [r3, #16]
+ 5cc:	68fb      	ldr	r3, [r7, #12]
+ 5ce:	0011      	movs	r1, r2
+ 5d0:	0018      	movs	r0, r3
+ 5d2:	f000 f8a1 	bl	718 <GPIO_SetSlewRate>
+}
+ 5d6:	46c0      	nop			@ (mov r8, r8)
+ 5d8:	46bd      	mov	sp, r7
+ 5da:	b004      	add	sp, #16
+ 5dc:	bd80      	pop	{r7, pc}
+
+000005de <GPIO_SetHSIOM>:
+
+void GPIO_SetHSIOM(const GPIO_PRT_Type* base, uint32_t pinNum, uint8_t value)
+{
+ 5de:	b580      	push	{r7, lr}
+ 5e0:	b088      	sub	sp, #32
+ 5e2:	af00      	add	r7, sp, #0
+ 5e4:	60f8      	str	r0, [r7, #12]
+ 5e6:	60b9      	str	r1, [r7, #8]
+ 5e8:	1dfb      	adds	r3, r7, #7
+ 5ea:	701a      	strb	r2, [r3, #0]
+    uint32_t portNum;
+    uint32_t tempReg;
+    HSIOM_PRT_Type* portAddrHSIOM;
+
+    portNum = ((uint32_t)(base) - 0x40040000UL) / 0x00000100UL;
+ 5ec:	68fb      	ldr	r3, [r7, #12]
+ 5ee:	4a12      	ldr	r2, [pc, #72]	@ (638 <GPIO_SetHSIOM+0x5a>)
+ 5f0:	4694      	mov	ip, r2
+ 5f2:	4463      	add	r3, ip
+ 5f4:	0a1b      	lsrs	r3, r3, #8
+ 5f6:	61fb      	str	r3, [r7, #28]
+    portAddrHSIOM = (HSIOM_PRT_Type*)(0x40020000UL + (0x00000100UL * portNum));
+ 5f8:	69fb      	ldr	r3, [r7, #28]
+ 5fa:	4a10      	ldr	r2, [pc, #64]	@ (63c <GPIO_SetHSIOM+0x5e>)
+ 5fc:	4694      	mov	ip, r2
+ 5fe:	4463      	add	r3, ip
+ 600:	021b      	lsls	r3, r3, #8
+ 602:	61bb      	str	r3, [r7, #24]
+
+    tempReg = (((HSIOM_PRT_Type *)(portAddrHSIOM))->PORT_SEL) & ~(CY_GPIO_HSIOM_MASK << (pinNum << CY_GPIO_HSIOM_OFFSET));
+ 604:	69bb      	ldr	r3, [r7, #24]
+ 606:	681b      	ldr	r3, [r3, #0]
+ 608:	68ba      	ldr	r2, [r7, #8]
+ 60a:	0092      	lsls	r2, r2, #2
+ 60c:	210f      	movs	r1, #15
+ 60e:	4091      	lsls	r1, r2
+ 610:	000a      	movs	r2, r1
+ 612:	43d2      	mvns	r2, r2
+ 614:	4013      	ands	r3, r2
+ 616:	617b      	str	r3, [r7, #20]
+    (((HSIOM_PRT_Type *)(portAddrHSIOM))->PORT_SEL) = tempReg | (( (uint32_t) value & CY_GPIO_HSIOM_MASK) << (pinNum << CY_GPIO_HSIOM_OFFSET));
+ 618:	1dfb      	adds	r3, r7, #7
+ 61a:	781b      	ldrb	r3, [r3, #0]
+ 61c:	220f      	movs	r2, #15
+ 61e:	401a      	ands	r2, r3
+ 620:	68bb      	ldr	r3, [r7, #8]
+ 622:	009b      	lsls	r3, r3, #2
+ 624:	409a      	lsls	r2, r3
+ 626:	697b      	ldr	r3, [r7, #20]
+ 628:	431a      	orrs	r2, r3
+ 62a:	69bb      	ldr	r3, [r7, #24]
+ 62c:	601a      	str	r2, [r3, #0]
+}
+ 62e:	46c0      	nop			@ (mov r8, r8)
+ 630:	46bd      	mov	sp, r7
+ 632:	b008      	add	sp, #32
+ 634:	bd80      	pop	{r7, pc}
+ 636:	46c0      	nop			@ (mov r8, r8)
+ 638:	bffc0000 	.word	0xbffc0000
+ 63c:	00400200 	.word	0x00400200
+
+00000640 <GPIO_SetDrivemode>:
+
+void GPIO_SetDrivemode(GPIO_PRT_Type* base, uint32_t pinNum, uint32_t value)
+{
+ 640:	b580      	push	{r7, lr}
+ 642:	b086      	sub	sp, #24
+ 644:	af00      	add	r7, sp, #0
+ 646:	60f8      	str	r0, [r7, #12]
+ 648:	60b9      	str	r1, [r7, #8]
+ 64a:	607a      	str	r2, [r7, #4]
+    uint32_t tempReg;
+    uint32_t pinLoc;
+
+    pinLoc = pinNum * CY_GPIO_DRIVE_MODE_OFFSET;
+ 64c:	68ba      	ldr	r2, [r7, #8]
+ 64e:	0013      	movs	r3, r2
+ 650:	005b      	lsls	r3, r3, #1
+ 652:	189b      	adds	r3, r3, r2
+ 654:	617b      	str	r3, [r7, #20]
+    tempReg = ((((GPIO_PRT_Type*)(base))->PC) & ~(CY_GPIO_PC_DM_MASK << pinLoc));
+ 656:	68fb      	ldr	r3, [r7, #12]
+ 658:	689b      	ldr	r3, [r3, #8]
+ 65a:	2107      	movs	r1, #7
+ 65c:	697a      	ldr	r2, [r7, #20]
+ 65e:	4091      	lsls	r1, r2
+ 660:	000a      	movs	r2, r1
+ 662:	43d2      	mvns	r2, r2
+ 664:	4013      	ands	r3, r2
+ 666:	613b      	str	r3, [r7, #16]
+    (((GPIO_PRT_Type*)(base))->PC) = tempReg | ((value & CY_GPIO_PC_DM_MASK) << pinLoc);
+ 668:	687b      	ldr	r3, [r7, #4]
+ 66a:	2207      	movs	r2, #7
+ 66c:	401a      	ands	r2, r3
+ 66e:	697b      	ldr	r3, [r7, #20]
+ 670:	409a      	lsls	r2, r3
+ 672:	693b      	ldr	r3, [r7, #16]
+ 674:	431a      	orrs	r2, r3
+ 676:	68fb      	ldr	r3, [r7, #12]
+ 678:	609a      	str	r2, [r3, #8]
+
+    tempReg = ((((GPIO_PRT_Type*)(base))->PC2) & ~(CY_GPIO_PC_DM_IBUF_MASK << pinNum));
+ 67a:	68fb      	ldr	r3, [r7, #12]
+ 67c:	699b      	ldr	r3, [r3, #24]
+ 67e:	2101      	movs	r1, #1
+ 680:	68ba      	ldr	r2, [r7, #8]
+ 682:	4091      	lsls	r1, r2
+ 684:	000a      	movs	r2, r1
+ 686:	43d2      	mvns	r2, r2
+ 688:	4013      	ands	r3, r2
+ 68a:	613b      	str	r3, [r7, #16]
+    (((GPIO_PRT_Type*)(base))->PC2) = tempReg | (((value & CY_GPIO_DM_VAL_IBUF_DISABLE_MASK) >> CY_GPIO_DRIVE_MODE_OFFSET) << pinNum);
+ 68c:	687b      	ldr	r3, [r7, #4]
+ 68e:	08db      	lsrs	r3, r3, #3
+ 690:	2201      	movs	r2, #1
+ 692:	401a      	ands	r2, r3
+ 694:	68bb      	ldr	r3, [r7, #8]
+ 696:	409a      	lsls	r2, r3
+ 698:	693b      	ldr	r3, [r7, #16]
+ 69a:	431a      	orrs	r2, r3
+ 69c:	68fb      	ldr	r3, [r7, #12]
+ 69e:	619a      	str	r2, [r3, #24]
+}
+ 6a0:	46c0      	nop			@ (mov r8, r8)
+ 6a2:	46bd      	mov	sp, r7
+ 6a4:	b006      	add	sp, #24
+ 6a6:	bd80      	pop	{r7, pc}
+
+000006a8 <GPIO_SetInterruptEdge>:
+
+void GPIO_SetInterruptEdge(GPIO_PRT_Type* base, uint32_t pinNum, uint32_t value)
+{
+ 6a8:	b580      	push	{r7, lr}
+ 6aa:	b086      	sub	sp, #24
+ 6ac:	af00      	add	r7, sp, #0
+ 6ae:	60f8      	str	r0, [r7, #12]
+ 6b0:	60b9      	str	r1, [r7, #8]
+ 6b2:	607a      	str	r2, [r7, #4]
+    uint32_t tempReg;
+    uint32_t pinLoc;
+
+    pinLoc = pinNum << 0x1u;
+ 6b4:	68bb      	ldr	r3, [r7, #8]
+ 6b6:	005b      	lsls	r3, r3, #1
+ 6b8:	617b      	str	r3, [r7, #20]
+    tempReg = (((GPIO_PRT_Type*)(base))->INTR_CFG) & ~(0x3u << pinLoc);
+ 6ba:	68fb      	ldr	r3, [r7, #12]
+ 6bc:	68db      	ldr	r3, [r3, #12]
+ 6be:	2103      	movs	r1, #3
+ 6c0:	697a      	ldr	r2, [r7, #20]
+ 6c2:	4091      	lsls	r1, r2
+ 6c4:	000a      	movs	r2, r1
+ 6c6:	43d2      	mvns	r2, r2
+ 6c8:	4013      	ands	r3, r2
+ 6ca:	613b      	str	r3, [r7, #16]
+    (((GPIO_PRT_Type*)(base))->INTR_CFG) = tempReg | ((value & 0x3u) << pinLoc);
+ 6cc:	687b      	ldr	r3, [r7, #4]
+ 6ce:	2203      	movs	r2, #3
+ 6d0:	401a      	ands	r2, r3
+ 6d2:	697b      	ldr	r3, [r7, #20]
+ 6d4:	409a      	lsls	r2, r3
+ 6d6:	693b      	ldr	r3, [r7, #16]
+ 6d8:	431a      	orrs	r2, r3
+ 6da:	68fb      	ldr	r3, [r7, #12]
+ 6dc:	60da      	str	r2, [r3, #12]
+}
+ 6de:	46c0      	nop			@ (mov r8, r8)
+ 6e0:	46bd      	mov	sp, r7
+ 6e2:	b006      	add	sp, #24
+ 6e4:	bd80      	pop	{r7, pc}
+
+000006e6 <GPIO_SetVtrip>:
+
+void GPIO_SetVtrip(GPIO_PRT_Type* base, uint32_t value)
+{
+ 6e6:	b580      	push	{r7, lr}
+ 6e8:	b084      	sub	sp, #16
+ 6ea:	af00      	add	r7, sp, #0
+ 6ec:	6078      	str	r0, [r7, #4]
+ 6ee:	6039      	str	r1, [r7, #0]
+    uint32_t tempReg;
+
+    tempReg = (((GPIO_PRT_Type*)(base))->PC) & ~(0x1u << 24u);
+ 6f0:	687b      	ldr	r3, [r7, #4]
+ 6f2:	689b      	ldr	r3, [r3, #8]
+ 6f4:	4a07      	ldr	r2, [pc, #28]	@ (714 <GPIO_SetVtrip+0x2e>)
+ 6f6:	4013      	ands	r3, r2
+ 6f8:	60fb      	str	r3, [r7, #12]
+    (((GPIO_PRT_Type*)(base))->PC) = tempReg | ((value & 0x1u) << 24);
+ 6fa:	683b      	ldr	r3, [r7, #0]
+ 6fc:	061a      	lsls	r2, r3, #24
+ 6fe:	2380      	movs	r3, #128	@ 0x80
+ 700:	045b      	lsls	r3, r3, #17
+ 702:	401a      	ands	r2, r3
+ 704:	68fb      	ldr	r3, [r7, #12]
+ 706:	431a      	orrs	r2, r3
+ 708:	687b      	ldr	r3, [r7, #4]
+ 70a:	609a      	str	r2, [r3, #8]
+
+}
+ 70c:	46c0      	nop			@ (mov r8, r8)
+ 70e:	46bd      	mov	sp, r7
+ 710:	b004      	add	sp, #16
+ 712:	bd80      	pop	{r7, pc}
+ 714:	feffffff 	.word	0xfeffffff
+
+00000718 <GPIO_SetSlewRate>:
+
+void GPIO_SetSlewRate(GPIO_PRT_Type* base, uint32_t value)
+{
+ 718:	b580      	push	{r7, lr}
+ 71a:	b084      	sub	sp, #16
+ 71c:	af00      	add	r7, sp, #0
+ 71e:	6078      	str	r0, [r7, #4]
+ 720:	6039      	str	r1, [r7, #0]
+    uint32_t tempReg;
+
+    tempReg = (((GPIO_PRT_Type*)(base))->PC) & ~(0x1u << 25u);
+ 722:	687b      	ldr	r3, [r7, #4]
+ 724:	689b      	ldr	r3, [r3, #8]
+ 726:	4a08      	ldr	r2, [pc, #32]	@ (748 <GPIO_SetSlewRate+0x30>)
+ 728:	4013      	ands	r3, r2
+ 72a:	60fb      	str	r3, [r7, #12]
+    (((GPIO_PRT_Type*)(base))->PC) = tempReg | ((value & 0x1u) << 25);
+ 72c:	683b      	ldr	r3, [r7, #0]
+ 72e:	065a      	lsls	r2, r3, #25
+ 730:	2380      	movs	r3, #128	@ 0x80
+ 732:	049b      	lsls	r3, r3, #18
+ 734:	401a      	ands	r2, r3
+ 736:	68fb      	ldr	r3, [r7, #12]
+ 738:	431a      	orrs	r2, r3
+ 73a:	687b      	ldr	r3, [r7, #4]
+ 73c:	609a      	str	r2, [r3, #8]
+
+}
+ 73e:	46c0      	nop			@ (mov r8, r8)
+ 740:	46bd      	mov	sp, r7
+ 742:	b004      	add	sp, #16
+ 744:	bd80      	pop	{r7, pc}
+ 746:	46c0      	nop			@ (mov r8, r8)
+ 748:	fdffffff 	.word	0xfdffffff
+
+0000074c <GPIO_ClearInterrupt>:
+
+void GPIO_ClearInterrupt(GPIO_PRT_Type* base, uint32_t pinNum)
+{
+ 74c:	b580      	push	{r7, lr}
+ 74e:	b082      	sub	sp, #8
+ 750:	af00      	add	r7, sp, #0
+ 752:	6078      	str	r0, [r7, #4]
+ 754:	6039      	str	r1, [r7, #0]
+    /* Any INTR MMIO registers AHB clearing must be preceded with an AHB read access */
+    (void)(((GPIO_PRT_Type*)(base))->INTR);
+ 756:	687b      	ldr	r3, [r7, #4]
+ 758:	691b      	ldr	r3, [r3, #16]
+
+    (((GPIO_PRT_Type*)(base))->INTR) = (0x01UL) << pinNum;
+ 75a:	2201      	movs	r2, #1
+ 75c:	683b      	ldr	r3, [r7, #0]
+ 75e:	409a      	lsls	r2, r3
+ 760:	687b      	ldr	r3, [r7, #4]
+ 762:	611a      	str	r2, [r3, #16]
+
+    /* This read ensures that the initial write has been flushed out to the hardware */
+    (void)(((GPIO_PRT_Type*)(base))->INTR);
+ 764:	687b      	ldr	r3, [r7, #4]
+ 766:	691b      	ldr	r3, [r3, #16]
+}
+ 768:	46c0      	nop			@ (mov r8, r8)
+ 76a:	46bd      	mov	sp, r7
+ 76c:	b002      	add	sp, #8
+ 76e:	bd80      	pop	{r7, pc}
+
+00000770 <enable_irq>:
+#include "cmsis_gcc.h"
+#include <stdint.h>
+
+void enable_irq(void)
+{
+ 770:	b580      	push	{r7, lr}
+ 772:	af00      	add	r7, sp, #0
+  __asm volatile ("cpsie i" : : : "memory");
+ 774:	b662      	cpsie	i
+}
+ 776:	46c0      	nop			@ (mov r8, r8)
+ 778:	46bd      	mov	sp, r7
+ 77a:	bd80      	pop	{r7, pc}
+
+0000077c <disable_irq>:
+
+void disable_irq(void)
+{
+ 77c:	b580      	push	{r7, lr}
+ 77e:	af00      	add	r7, sp, #0
+  __asm volatile ("cpsid i" : : : "memory");
+ 780:	b672      	cpsid	i
+}
+ 782:	46c0      	nop			@ (mov r8, r8)
+ 784:	46bd      	mov	sp, r7
+ 786:	bd80      	pop	{r7, pc}
+
+00000788 <NVIC_SetPriority>:
+
+void NVIC_SetPriority(uint32_t IRQn, uint32_t priority)
+{
+ 788:	b580      	push	{r7, lr}
+ 78a:	b082      	sub	sp, #8
+ 78c:	af00      	add	r7, sp, #0
+ 78e:	6078      	str	r0, [r7, #4]
+ 790:	6039      	str	r1, [r7, #0]
+  if ((int32_t)(IRQn) >= 0)
+ 792:	687b      	ldr	r3, [r7, #4]
+ 794:	2b00      	cmp	r3, #0
+ 796:	db1f      	blt.n	7d8 <NVIC_SetPriority+0x50>
+  {
+    NVIC->IP[_IP_IDX(IRQn)]  = ((uint32_t)(NVIC->IP[_IP_IDX(IRQn)]  & ~(0xFFUL << _BIT_SHIFT(IRQn))) |
+ 798:	4a11      	ldr	r2, [pc, #68]	@ (7e0 <NVIC_SetPriority+0x58>)
+ 79a:	687b      	ldr	r3, [r7, #4]
+ 79c:	089b      	lsrs	r3, r3, #2
+ 79e:	33c0      	adds	r3, #192	@ 0xc0
+ 7a0:	009b      	lsls	r3, r3, #2
+ 7a2:	589b      	ldr	r3, [r3, r2]
+ 7a4:	687a      	ldr	r2, [r7, #4]
+ 7a6:	2103      	movs	r1, #3
+ 7a8:	400a      	ands	r2, r1
+ 7aa:	00d2      	lsls	r2, r2, #3
+ 7ac:	21ff      	movs	r1, #255	@ 0xff
+ 7ae:	4091      	lsls	r1, r2
+ 7b0:	000a      	movs	r2, r1
+ 7b2:	43d2      	mvns	r2, r2
+ 7b4:	401a      	ands	r2, r3
+ 7b6:	0011      	movs	r1, r2
+       (((priority << (8U - 2)) & (uint32_t)0xFFUL) << _BIT_SHIFT(IRQn)));
+ 7b8:	683b      	ldr	r3, [r7, #0]
+ 7ba:	019b      	lsls	r3, r3, #6
+ 7bc:	22ff      	movs	r2, #255	@ 0xff
+ 7be:	401a      	ands	r2, r3
+ 7c0:	687b      	ldr	r3, [r7, #4]
+ 7c2:	2003      	movs	r0, #3
+ 7c4:	4003      	ands	r3, r0
+ 7c6:	00db      	lsls	r3, r3, #3
+ 7c8:	409a      	lsls	r2, r3
+    NVIC->IP[_IP_IDX(IRQn)]  = ((uint32_t)(NVIC->IP[_IP_IDX(IRQn)]  & ~(0xFFUL << _BIT_SHIFT(IRQn))) |
+ 7ca:	4805      	ldr	r0, [pc, #20]	@ (7e0 <NVIC_SetPriority+0x58>)
+ 7cc:	687b      	ldr	r3, [r7, #4]
+ 7ce:	089b      	lsrs	r3, r3, #2
+ 7d0:	430a      	orrs	r2, r1
+ 7d2:	33c0      	adds	r3, #192	@ 0xc0
+ 7d4:	009b      	lsls	r3, r3, #2
+ 7d6:	501a      	str	r2, [r3, r0]
+  }
+
+}
+ 7d8:	46c0      	nop			@ (mov r8, r8)
+ 7da:	46bd      	mov	sp, r7
+ 7dc:	b002      	add	sp, #8
+ 7de:	bd80      	pop	{r7, pc}
+ 7e0:	e000e100 	.word	0xe000e100
+
+000007e4 <NVIC_ClearPendingIRQ>:
+
+void NVIC_ClearPendingIRQ(uint32_t IRQn)
+{
+ 7e4:	b580      	push	{r7, lr}
+ 7e6:	b082      	sub	sp, #8
+ 7e8:	af00      	add	r7, sp, #0
+ 7ea:	6078      	str	r0, [r7, #4]
+  if ((int32_t)(IRQn) >= 0)
+ 7ec:	687b      	ldr	r3, [r7, #4]
+ 7ee:	2b00      	cmp	r3, #0
+ 7f0:	db08      	blt.n	804 <NVIC_ClearPendingIRQ+0x20>
+  {
+    NVIC->ICPR = (uint32_t)(1UL << (((uint32_t)IRQn) & 0x1FUL));
+ 7f2:	687b      	ldr	r3, [r7, #4]
+ 7f4:	221f      	movs	r2, #31
+ 7f6:	4013      	ands	r3, r2
+ 7f8:	4904      	ldr	r1, [pc, #16]	@ (80c <NVIC_ClearPendingIRQ+0x28>)
+ 7fa:	2201      	movs	r2, #1
+ 7fc:	409a      	lsls	r2, r3
+ 7fe:	23c0      	movs	r3, #192	@ 0xc0
+ 800:	005b      	lsls	r3, r3, #1
+ 802:	50ca      	str	r2, [r1, r3]
+  }
+}
+ 804:	46c0      	nop			@ (mov r8, r8)
+ 806:	46bd      	mov	sp, r7
+ 808:	b002      	add	sp, #8
+ 80a:	bd80      	pop	{r7, pc}
+ 80c:	e000e100 	.word	0xe000e100
+
+00000810 <NVIC_EnableIRQ>:
+
+void NVIC_EnableIRQ(uint32_t IRQn)
+{
+ 810:	b580      	push	{r7, lr}
+ 812:	b082      	sub	sp, #8
+ 814:	af00      	add	r7, sp, #0
+ 816:	6078      	str	r0, [r7, #4]
+  if ((int32_t)(IRQn) >= 0)
+ 818:	687b      	ldr	r3, [r7, #4]
+ 81a:	2b00      	cmp	r3, #0
+ 81c:	db07      	blt.n	82e <NVIC_EnableIRQ+0x1e>
+  {
+    __asm volatile("":::"memory");
+    NVIC->ISER = (uint32_t)(1UL << (((uint32_t)IRQn) & 0x1FUL));
+ 81e:	687b      	ldr	r3, [r7, #4]
+ 820:	221f      	movs	r2, #31
+ 822:	401a      	ands	r2, r3
+ 824:	4b04      	ldr	r3, [pc, #16]	@ (838 <NVIC_EnableIRQ+0x28>)
+ 826:	2101      	movs	r1, #1
+ 828:	4091      	lsls	r1, r2
+ 82a:	000a      	movs	r2, r1
+ 82c:	601a      	str	r2, [r3, #0]
+    __asm volatile("":::"memory");
+  }
+}
+ 82e:	46c0      	nop			@ (mov r8, r8)
+ 830:	46bd      	mov	sp, r7
+ 832:	b002      	add	sp, #8
+ 834:	bd80      	pop	{r7, pc}
+ 836:	46c0      	nop			@ (mov r8, r8)
+ 838:	e000e100 	.word	0xe000e100
+
+0000083c <NVIC_DisableIRQ>:
+
+void NVIC_DisableIRQ(uint32_t IRQn)
+{
+ 83c:	b580      	push	{r7, lr}
+ 83e:	b082      	sub	sp, #8
+ 840:	af00      	add	r7, sp, #0
+ 842:	6078      	str	r0, [r7, #4]
+  if ((int32_t)(IRQn) >= 0)
+ 844:	687b      	ldr	r3, [r7, #4]
+ 846:	2b00      	cmp	r3, #0
+ 848:	db0c      	blt.n	864 <NVIC_DisableIRQ+0x28>
+  {
+    NVIC->ICER = (uint32_t)(1UL << (((uint32_t)IRQn) & 0x1FUL));
+ 84a:	687b      	ldr	r3, [r7, #4]
+ 84c:	221f      	movs	r2, #31
+ 84e:	4013      	ands	r3, r2
+ 850:	4906      	ldr	r1, [pc, #24]	@ (86c <NVIC_DisableIRQ+0x30>)
+ 852:	2201      	movs	r2, #1
+ 854:	409a      	lsls	r2, r3
+ 856:	0013      	movs	r3, r2
+ 858:	2280      	movs	r2, #128	@ 0x80
+ 85a:	508b      	str	r3, [r1, r2]
+    __asm volatile ("dsb 0xF":::"memory");
+ 85c:	f3bf 8f4f 	dsb	sy
+    __asm volatile ("isb 0xF":::"memory");
+ 860:	f3bf 8f6f 	isb	sy
+  }
+ 864:	46c0      	nop			@ (mov r8, r8)
+ 866:	46bd      	mov	sp, r7
+ 868:	b002      	add	sp, #8
+ 86a:	bd80      	pop	{r7, pc}
+ 86c:	e000e100 	.word	0xe000e100
+
+00000870 <_init>:
+extern uint32_t __bss_start__;
+extern uint32_t __bss_end__;
+
+extern uint32_t __STACK_START;
+extern uint32_t __STACK_END;
+extern void _init(void) {;}
+ 870:	b580      	push	{r7, lr}
+ 872:	af00      	add	r7, sp, #0
+ 874:	46c0      	nop			@ (mov r8, r8)
+ 876:	46bd      	mov	sp, r7
+ 878:	bd80      	pop	{r7, pc}
+
+0000087a <Reset_handler>:
+    (uint32_t)can_interrupt_can_IRQHandler,             /*  26 CAN Interrupt */
+    (uint32_t)crypto_interrupt_IRQHandler               /*  27 Crypto Interrupt */
+};
+
+void Reset_handler(void)
+{
+ 87a:	b580      	push	{r7, lr}
+ 87c:	b086      	sub	sp, #24
+ 87e:	af00      	add	r7, sp, #0
+    //disable watchdog
+    (*(uint32_t *) CYREG_WDT_DISABLE_KEY) = CY_SYS_WDT_KEY;
+ 880:	4b1c      	ldr	r3, [pc, #112]	@ (8f4 <Reset_handler+0x7a>)
+ 882:	4a1d      	ldr	r2, [pc, #116]	@ (8f8 <Reset_handler+0x7e>)
+ 884:	601a      	str	r2, [r3, #0]
+
+    //copy .data section to SRAM
+    uint32_t size = &__data_end - &__data_start;
+ 886:	4a1d      	ldr	r2, [pc, #116]	@ (8fc <Reset_handler+0x82>)
+ 888:	4b1d      	ldr	r3, [pc, #116]	@ (900 <Reset_handler+0x86>)
+ 88a:	1ad3      	subs	r3, r2, r3
+ 88c:	109b      	asrs	r3, r3, #2
+ 88e:	607b      	str	r3, [r7, #4]
+    uint32_t *pDst = (uint32_t*)&__data_start;
+ 890:	4b1b      	ldr	r3, [pc, #108]	@ (900 <Reset_handler+0x86>)
+ 892:	617b      	str	r3, [r7, #20]
+    uint32_t *pSrc = (uint32_t*)&_la_data;
+ 894:	4b1b      	ldr	r3, [pc, #108]	@ (904 <Reset_handler+0x8a>)
+ 896:	613b      	str	r3, [r7, #16]
+
+    for(uint32_t i = 0; i< size; i++)
+ 898:	2300      	movs	r3, #0
+ 89a:	60fb      	str	r3, [r7, #12]
+ 89c:	e00a      	b.n	8b4 <Reset_handler+0x3a>
+    {
+        *pDst++ = *pSrc++;
+ 89e:	693a      	ldr	r2, [r7, #16]
+ 8a0:	1d13      	adds	r3, r2, #4
+ 8a2:	613b      	str	r3, [r7, #16]
+ 8a4:	697b      	ldr	r3, [r7, #20]
+ 8a6:	1d19      	adds	r1, r3, #4
+ 8a8:	6179      	str	r1, [r7, #20]
+ 8aa:	6812      	ldr	r2, [r2, #0]
+ 8ac:	601a      	str	r2, [r3, #0]
+    for(uint32_t i = 0; i< size; i++)
+ 8ae:	68fb      	ldr	r3, [r7, #12]
+ 8b0:	3301      	adds	r3, #1
+ 8b2:	60fb      	str	r3, [r7, #12]
+ 8b4:	68fa      	ldr	r2, [r7, #12]
+ 8b6:	687b      	ldr	r3, [r7, #4]
+ 8b8:	429a      	cmp	r2, r3
+ 8ba:	d3f0      	bcc.n	89e <Reset_handler+0x24>
+    }
+    //int the .bss section to zero in SRAM
+    size = &__bss_end__ - &__bss_start__;
+ 8bc:	4a12      	ldr	r2, [pc, #72]	@ (908 <Reset_handler+0x8e>)
+ 8be:	4b13      	ldr	r3, [pc, #76]	@ (90c <Reset_handler+0x92>)
+ 8c0:	1ad3      	subs	r3, r2, r3
+ 8c2:	109b      	asrs	r3, r3, #2
+ 8c4:	607b      	str	r3, [r7, #4]
+    pDst = (uint32_t*)&__bss_start__;
+ 8c6:	4b11      	ldr	r3, [pc, #68]	@ (90c <Reset_handler+0x92>)
+ 8c8:	617b      	str	r3, [r7, #20]
+
+    for(uint32_t i = 0; i< size; i++)
+ 8ca:	2300      	movs	r3, #0
+ 8cc:	60bb      	str	r3, [r7, #8]
+ 8ce:	e007      	b.n	8e0 <Reset_handler+0x66>
+    {
+        *pDst++ = 0;
+ 8d0:	697b      	ldr	r3, [r7, #20]
+ 8d2:	1d1a      	adds	r2, r3, #4
+ 8d4:	617a      	str	r2, [r7, #20]
+ 8d6:	2200      	movs	r2, #0
+ 8d8:	601a      	str	r2, [r3, #0]
+    for(uint32_t i = 0; i< size; i++)
+ 8da:	68bb      	ldr	r3, [r7, #8]
+ 8dc:	3301      	adds	r3, #1
+ 8de:	60bb      	str	r3, [r7, #8]
+ 8e0:	68ba      	ldr	r2, [r7, #8]
+ 8e2:	687b      	ldr	r3, [r7, #4]
+ 8e4:	429a      	cmp	r2, r3
+ 8e6:	d3f3      	bcc.n	8d0 <Reset_handler+0x56>
+    }
+
+    // Init C std libs
+    __libc_init_array();
+ 8e8:	f000 f8a6 	bl	a38 <__libc_init_array>
+    
+
+    //call main()
+    main();
+ 8ec:	f7ff fbe8 	bl	c0 <main>
+
+    while (1)
+ 8f0:	46c0      	nop			@ (mov r8, r8)
+ 8f2:	e7fd      	b.n	8f0 <Reset_handler+0x76>
+ 8f4:	40030038 	.word	0x40030038
+ 8f8:	aced8865 	.word	0xaced8865
+ 8fc:	20000008 	.word	0x20000008
+ 900:	20000000 	.word	0x20000000
+ 904:	00000a80 	.word	0x00000a80
+ 908:	20000010 	.word	0x20000010
+ 90c:	20000008 	.word	0x20000008
+
+00000910 <Default_Handler>:
+
+/*----------------------------------------------------------------------------
+  Default Handler for Exceptions / Interrupts
+ *----------------------------------------------------------------------------*/
+void Default_Handler(void)
+{
+ 910:	b580      	push	{r7, lr}
+ 912:	af00      	add	r7, sp, #0
+    while(1);
+ 914:	46c0      	nop			@ (mov r8, r8)
+ 916:	e7fd      	b.n	914 <Default_Handler+0x4>
+
+00000918 <HRDFLT_Handler>:
+
+/*----------------------------------------------------------------------------
+  Default Handler for Hard Fault
+ *----------------------------------------------------------------------------*/
+void HRDFLT_Handler(void)
+{
+ 918:	b580      	push	{r7, lr}
+ 91a:	af00      	add	r7, sp, #0
+    while(1);
+ 91c:	46c0      	nop			@ (mov r8, r8)
+ 91e:	e7fd      	b.n	91c <HRDFLT_Handler+0x4>
+
+00000920 <__udivsi3>:
+ 920:	2200      	movs	r2, #0
+ 922:	0843      	lsrs	r3, r0, #1
+ 924:	428b      	cmp	r3, r1
+ 926:	d374      	bcc.n	a12 <__udivsi3+0xf2>
+ 928:	0903      	lsrs	r3, r0, #4
+ 92a:	428b      	cmp	r3, r1
+ 92c:	d35f      	bcc.n	9ee <__udivsi3+0xce>
+ 92e:	0a03      	lsrs	r3, r0, #8
+ 930:	428b      	cmp	r3, r1
+ 932:	d344      	bcc.n	9be <__udivsi3+0x9e>
+ 934:	0b03      	lsrs	r3, r0, #12
+ 936:	428b      	cmp	r3, r1
+ 938:	d328      	bcc.n	98c <__udivsi3+0x6c>
+ 93a:	0c03      	lsrs	r3, r0, #16
+ 93c:	428b      	cmp	r3, r1
+ 93e:	d30d      	bcc.n	95c <__udivsi3+0x3c>
+ 940:	22ff      	movs	r2, #255	@ 0xff
+ 942:	0209      	lsls	r1, r1, #8
+ 944:	ba12      	rev	r2, r2
+ 946:	0c03      	lsrs	r3, r0, #16
+ 948:	428b      	cmp	r3, r1
+ 94a:	d302      	bcc.n	952 <__udivsi3+0x32>
+ 94c:	1212      	asrs	r2, r2, #8
+ 94e:	0209      	lsls	r1, r1, #8
+ 950:	d065      	beq.n	a1e <__udivsi3+0xfe>
+ 952:	0b03      	lsrs	r3, r0, #12
+ 954:	428b      	cmp	r3, r1
+ 956:	d319      	bcc.n	98c <__udivsi3+0x6c>
+ 958:	e000      	b.n	95c <__udivsi3+0x3c>
+ 95a:	0a09      	lsrs	r1, r1, #8
+ 95c:	0bc3      	lsrs	r3, r0, #15
+ 95e:	428b      	cmp	r3, r1
+ 960:	d301      	bcc.n	966 <__udivsi3+0x46>
+ 962:	03cb      	lsls	r3, r1, #15
+ 964:	1ac0      	subs	r0, r0, r3
+ 966:	4152      	adcs	r2, r2
+ 968:	0b83      	lsrs	r3, r0, #14
+ 96a:	428b      	cmp	r3, r1
+ 96c:	d301      	bcc.n	972 <__udivsi3+0x52>
+ 96e:	038b      	lsls	r3, r1, #14
+ 970:	1ac0      	subs	r0, r0, r3
+ 972:	4152      	adcs	r2, r2
+ 974:	0b43      	lsrs	r3, r0, #13
+ 976:	428b      	cmp	r3, r1
+ 978:	d301      	bcc.n	97e <__udivsi3+0x5e>
+ 97a:	034b      	lsls	r3, r1, #13
+ 97c:	1ac0      	subs	r0, r0, r3
+ 97e:	4152      	adcs	r2, r2
+ 980:	0b03      	lsrs	r3, r0, #12
+ 982:	428b      	cmp	r3, r1
+ 984:	d301      	bcc.n	98a <__udivsi3+0x6a>
+ 986:	030b      	lsls	r3, r1, #12
+ 988:	1ac0      	subs	r0, r0, r3
+ 98a:	4152      	adcs	r2, r2
+ 98c:	0ac3      	lsrs	r3, r0, #11
+ 98e:	428b      	cmp	r3, r1
+ 990:	d301      	bcc.n	996 <__udivsi3+0x76>
+ 992:	02cb      	lsls	r3, r1, #11
+ 994:	1ac0      	subs	r0, r0, r3
+ 996:	4152      	adcs	r2, r2
+ 998:	0a83      	lsrs	r3, r0, #10
+ 99a:	428b      	cmp	r3, r1
+ 99c:	d301      	bcc.n	9a2 <__udivsi3+0x82>
+ 99e:	028b      	lsls	r3, r1, #10
+ 9a0:	1ac0      	subs	r0, r0, r3
+ 9a2:	4152      	adcs	r2, r2
+ 9a4:	0a43      	lsrs	r3, r0, #9
+ 9a6:	428b      	cmp	r3, r1
+ 9a8:	d301      	bcc.n	9ae <__udivsi3+0x8e>
+ 9aa:	024b      	lsls	r3, r1, #9
+ 9ac:	1ac0      	subs	r0, r0, r3
+ 9ae:	4152      	adcs	r2, r2
+ 9b0:	0a03      	lsrs	r3, r0, #8
+ 9b2:	428b      	cmp	r3, r1
+ 9b4:	d301      	bcc.n	9ba <__udivsi3+0x9a>
+ 9b6:	020b      	lsls	r3, r1, #8
+ 9b8:	1ac0      	subs	r0, r0, r3
+ 9ba:	4152      	adcs	r2, r2
+ 9bc:	d2cd      	bcs.n	95a <__udivsi3+0x3a>
+ 9be:	09c3      	lsrs	r3, r0, #7
+ 9c0:	428b      	cmp	r3, r1
+ 9c2:	d301      	bcc.n	9c8 <__udivsi3+0xa8>
+ 9c4:	01cb      	lsls	r3, r1, #7
+ 9c6:	1ac0      	subs	r0, r0, r3
+ 9c8:	4152      	adcs	r2, r2
+ 9ca:	0983      	lsrs	r3, r0, #6
+ 9cc:	428b      	cmp	r3, r1
+ 9ce:	d301      	bcc.n	9d4 <__udivsi3+0xb4>
+ 9d0:	018b      	lsls	r3, r1, #6
+ 9d2:	1ac0      	subs	r0, r0, r3
+ 9d4:	4152      	adcs	r2, r2
+ 9d6:	0943      	lsrs	r3, r0, #5
+ 9d8:	428b      	cmp	r3, r1
+ 9da:	d301      	bcc.n	9e0 <__udivsi3+0xc0>
+ 9dc:	014b      	lsls	r3, r1, #5
+ 9de:	1ac0      	subs	r0, r0, r3
+ 9e0:	4152      	adcs	r2, r2
+ 9e2:	0903      	lsrs	r3, r0, #4
+ 9e4:	428b      	cmp	r3, r1
+ 9e6:	d301      	bcc.n	9ec <__udivsi3+0xcc>
+ 9e8:	010b      	lsls	r3, r1, #4
+ 9ea:	1ac0      	subs	r0, r0, r3
+ 9ec:	4152      	adcs	r2, r2
+ 9ee:	08c3      	lsrs	r3, r0, #3
+ 9f0:	428b      	cmp	r3, r1
+ 9f2:	d301      	bcc.n	9f8 <__udivsi3+0xd8>
+ 9f4:	00cb      	lsls	r3, r1, #3
+ 9f6:	1ac0      	subs	r0, r0, r3
+ 9f8:	4152      	adcs	r2, r2
+ 9fa:	0883      	lsrs	r3, r0, #2
+ 9fc:	428b      	cmp	r3, r1
+ 9fe:	d301      	bcc.n	a04 <__udivsi3+0xe4>
+ a00:	008b      	lsls	r3, r1, #2
+ a02:	1ac0      	subs	r0, r0, r3
+ a04:	4152      	adcs	r2, r2
+ a06:	0843      	lsrs	r3, r0, #1
+ a08:	428b      	cmp	r3, r1
+ a0a:	d301      	bcc.n	a10 <__udivsi3+0xf0>
+ a0c:	004b      	lsls	r3, r1, #1
+ a0e:	1ac0      	subs	r0, r0, r3
+ a10:	4152      	adcs	r2, r2
+ a12:	1a41      	subs	r1, r0, r1
+ a14:	d200      	bcs.n	a18 <__udivsi3+0xf8>
+ a16:	4601      	mov	r1, r0
+ a18:	4152      	adcs	r2, r2
+ a1a:	4610      	mov	r0, r2
+ a1c:	4770      	bx	lr
+ a1e:	e7ff      	b.n	a20 <__udivsi3+0x100>
+ a20:	b501      	push	{r0, lr}
+ a22:	2000      	movs	r0, #0
+ a24:	f000 f806 	bl	a34 <__aeabi_idiv0>
+ a28:	bd02      	pop	{r1, pc}
+ a2a:	46c0      	nop			@ (mov r8, r8)
+
+00000a2c <__aeabi_uidivmod>:
+ a2c:	2900      	cmp	r1, #0
+ a2e:	d0f7      	beq.n	a20 <__udivsi3+0x100>
+ a30:	e776      	b.n	920 <__udivsi3>
+ a32:	4770      	bx	lr
+
+00000a34 <__aeabi_idiv0>:
+ a34:	4770      	bx	lr
+ a36:	46c0      	nop			@ (mov r8, r8)
+
+00000a38 <__libc_init_array>:
+ a38:	b570      	push	{r4, r5, r6, lr}
+ a3a:	2600      	movs	r6, #0
+ a3c:	4c0c      	ldr	r4, [pc, #48]	@ (a70 <__libc_init_array+0x38>)
+ a3e:	4d0d      	ldr	r5, [pc, #52]	@ (a74 <__libc_init_array+0x3c>)
+ a40:	1b64      	subs	r4, r4, r5
+ a42:	10a4      	asrs	r4, r4, #2
+ a44:	42a6      	cmp	r6, r4
+ a46:	d109      	bne.n	a5c <__libc_init_array+0x24>
+ a48:	2600      	movs	r6, #0
+ a4a:	f7ff ff11 	bl	870 <_init>
+ a4e:	4c0a      	ldr	r4, [pc, #40]	@ (a78 <__libc_init_array+0x40>)
+ a50:	4d0a      	ldr	r5, [pc, #40]	@ (a7c <__libc_init_array+0x44>)
+ a52:	1b64      	subs	r4, r4, r5
+ a54:	10a4      	asrs	r4, r4, #2
+ a56:	42a6      	cmp	r6, r4
+ a58:	d105      	bne.n	a66 <__libc_init_array+0x2e>
+ a5a:	bd70      	pop	{r4, r5, r6, pc}
+ a5c:	00b3      	lsls	r3, r6, #2
+ a5e:	58eb      	ldr	r3, [r5, r3]
+ a60:	4798      	blx	r3
+ a62:	3601      	adds	r6, #1
+ a64:	e7ee      	b.n	a44 <__libc_init_array+0xc>
+ a66:	00b3      	lsls	r3, r6, #2
+ a68:	58eb      	ldr	r3, [r5, r3]
+ a6a:	4798      	blx	r3
+ a6c:	3601      	adds	r6, #1
+ a6e:	e7f2      	b.n	a56 <__libc_init_array+0x1e>
+	...
